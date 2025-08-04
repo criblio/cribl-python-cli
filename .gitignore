@@ -1,0 +1,8 @@
+# Main user files
+secrets.json
+bearer.json
+config.json
+pipeline.json
+
+# Catch all
+*.json
