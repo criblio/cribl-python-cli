@@ -15,7 +15,7 @@ def request_bearer_token(verbosity=False):
     
     #Section to gather information from secret.json file containing credentials from steps here: https://docs.cribl.io/stream/api-tutorials/#create-credential
     #If the CLIENT_SECRET value is blank, will prompt the user for submission
-    secretfile = open("secrets.json")
+    secretfile = open("secrets.json","r")
     try:
         secretdata = json.load(secretfile)
         client_id = secretdata["CLIENT_ID"]
@@ -62,7 +62,7 @@ def request_bearer_token(verbosity=False):
 
 def write_bearer_token_file(token):
     """ Writes a provided bearer token to the bearer.json file"""
-    output_file = open("bearer.json",'w')
+    output_file = open("bearer.json","w")
     json_output = {}
     json_output["BEARER_TOKEN"] = token
     output_file.write(json.dumps(json_output))
@@ -70,16 +70,35 @@ def write_bearer_token_file(token):
 
 def reset_secret_file():
     """Function call to reset secret file. For the secret file, Client ID is required, client secret is optional."""
-    secretfile = open("secrets.json",'w')
+    secretfile = open("secrets.json","w")
     json_output = {}
     json_output["CLIENT_ID"] = "client_id_goes_here"
     json_output["CLIENT_SECRET"] = ""
     secretfile.write(json.dumps(json_output))
     secretfile.close()
 
+def clear_secret_file():
+    """Function call to clear a secret file if one exists. Preserves CLIENT_ID"""
+    client_id = "client_id_goes_here"
+    try:
+        secretfile = open("secrets.json","r")
+        secretdata = json.load(secretfile)
+        client_id = secretdata["CLIENT_ID"]
+        secretfile.close()
+    except:
+        pass
+    #Section to write output back into file    
+    secretfile = open("secrets.json","w")
+    json_output = {}
+    json_output["CLIENT_ID"] = client_id
+    json_output["CLIENT_SECRET"] = ""
+    secretfile.write(json.dumps(json_output))
+    secretfile.close()
+    
+
 def reset_bearer_file():
     """Function call to reset bearer file. Bearer file contains the 24 hour token."""
-    bearerfile = open("bearer.json",'w')
+    bearerfile = open("bearer.json","w")
     json_output = {}
     json_output["BEARER_TOKEN"] = "bearer_token_goes_here"
     bearerfile.write(json.dumps(json_output))
@@ -87,7 +106,7 @@ def reset_bearer_file():
 
 def reset_config_file():
     """Function call to reset config file"""
-    configfile = open("config.json",'w')
+    configfile = open("config.json","w")
     json_output = {}
     json_output["PROD_WORKSPACE_ID"] = "Production_workspace_ID_goes_here"
     json_output["DEV_WORKSPACE_ID"] = "Development_workspace_ID_goes_here"
@@ -234,7 +253,7 @@ def get_pipeline(baseURL,group="default",pipeline="main"):
         return
 
     print ("Writing output pipeline to pipeline.json")
-    pipeline_file = open("pipeline.json",'w')
+    pipeline_file = open("pipeline.json","w")
     pipeline_file.write(json.dumps(json_output["items"][0]))
     pipeline_file.close()
     print ("File write operation completed")
@@ -292,7 +311,7 @@ def create_pipeline(baseURL,group,pipeline):
 def load_config():
     """Loads configuration information from config.json"""
     try:
-        configfile = open("config.json")
+        configfile = open("config.json","r")
     except FileNotFoundError as e:
         print ("Config file was not found. Use --reset to create the missing file. Error was:",e)
         sys.exit("Program end")
@@ -393,11 +412,12 @@ DEV_URL = "https://"+DEV_WORKSPACE_ID+"-"+ORG_ID+".cribl.cloud/"
 
 # This whole section uses argparse https://docs.python.org/3/library/argparse.html
 
-parser = argparse.ArgumentParser(description="A Cribl CLI tool for making API requests", epilog="For further help, please speak to author (Robert Calvert).")
+parser = argparse.ArgumentParser(description="A Cribl CLI tool for making API requests", epilog="For further help, please speak to author (Robert Calvert) on Cribl Community Slack.")
 
 group1 = parser.add_argument_group('Control options', "Program control options for CLI")
 group1.add_argument("-t", "--token",action="store_true", required=False,help="Get a new bearer token")
-group1.add_argument("-r", "--reset",action="store_true", required=False,help="Resets bearer and secret file.")
+group1.add_argument("-r", "--reset",action="store_true", required=False,help="Resets bearer, config and secret file.")
+group1.add_argument("-c", "--clear",action="store_true", required=False,help="Clears bearer token file and secrets value.")
 group1.add_argument("-v", "--verbosity",action="store_true", default=False, required=False,help="Sets verbosity on to aid debugging.")
 
 group2 = parser.add_argument_group('Main options', "Main progam options to interact with Cribl.Cloud. References are case sensitive.")
@@ -440,10 +460,18 @@ if (args.reset is True):
     print ("Bearer file was reset.")
     reset_config_file()
     print ("Config file was reset.")
+if (args.clear is True):
+    print ("Preparing to clear bearer token and secret value.")
+    reset_bearer_file()
+    print ("Bearer file was reset.")
+    clear_secret_file()
+    print ("Secret file was cleared.")
 if (args.listpipelines is not None):
-    print ("Listing Pipelines for workgroup:",args.listpipelines)
+    if (args.verbosity):
+        print ("Listing Pipelines for workgroup:",args.listpipelines)
     print(list_pipelines(chosen_base_url,args.listpipelines))
-    print ("Completing list pipelines")
+    if (args.verbosity):
+        print ("Completing list pipelines")
 if (args.listgroups is not None):
     if (args.verbosity):
         print ("Listing groups for product:",args.listgroups)
