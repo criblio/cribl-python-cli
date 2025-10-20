@@ -238,6 +238,60 @@ def list_teams(baseURL):
     for item in json_output["items"]:
         list_of_teams.append(item["id"])
     return list_of_teams
+
+def list_datasets(baseURL):
+    """Gets a list of Search Datasets"""
+    print ("Attempting to get a list of search datasets.")
+    
+    endpoint_path = "api/v1/m/default_search"
+    call = "/search/datasets"
+    
+    try:
+        json_output = cribl_api_call(baseURL,endpoint_path,call,"GET")
+    except HTTPError:
+        print ("HTTP error encountered during main call.")
+        return
+    list_of_datasets = []
+    
+    for item in json_output["items"]:
+        list_of_datasets.append(item["id"])
+    return list_of_datasets
+
+def list_workers(baseURL):
+    """Gets a list of Workers and Edge Nodes"""
+    print ("Attempting to get a list of Workers and Edge nodes.")
+    
+    endpoint_path = "api/v1"
+    call = "/master/workers"
+    
+    try:
+        json_output = cribl_api_call(baseURL,endpoint_path,call,"GET")
+    except HTTPError:
+        print ("HTTP error encountered during main call.")
+        return
+    list_of_workers = []
+    
+    for item in json_output["items"]:
+        list_of_workers.append([item["id"],item["group"],item["info"]["cribl"]["distMode"]])
+    return list_of_workers
+
+def get_host_metadata(baseURL,guid):
+    """Gets a the host metadata structure"""
+    print ("Attempting to get host metadata")
+    
+    endpoint_path = "api/v1/w/"+guid
+    call = "/edge/metadata"
+    
+    try:
+        json_output = cribl_api_call(baseURL,endpoint_path,call,"GET")
+    except HTTPError:
+        print ("HTTP error encountered during main call.")
+        return
+    metadata = []
+    
+    for item in json_output["items"]:
+        metadata.append(item)
+    return metadata
     
 def list_notifications(baseURL):
     """Gets a list of notifications back."""
@@ -460,8 +514,11 @@ group2.add_argument("-l", "--listpipelines", action="store",nargs='?',const="def
 group2.add_argument("-s", "--listsources", action="store",nargs='?',const="default", required=False,help="List sources for a workergroup.",metavar="WorkerGroup")
 group2.add_argument("-d", "--listdestinations", action="store",nargs='?',const="default", required=False,help="List destinations for a workergroup.",metavar="WorkerGroup")
 group2.add_argument("--listteams", action="store_true", required=False, help="List teams in an Organization")
+group2.add_argument("--listworkers", action="store_true", required=False, help="List workers in an Workspace")
+group2.add_argument("--gethostmetadata", action="store", nargs=1, required=False, help="Get metadata for an Edge node.",metavar=("EdgeGUID"))
 group2.add_argument("--listnotifications", action="store_true", required=False, help="List notifications in a Workspace")
 group2.add_argument("--getnotification", action="store", nargs=1, required=False, help="Get a notification object.",metavar=("NotificationID"))
+group2.add_argument("--listdatasets", action="store_true", required=False, help="List search datasets in a Workspace")
 group2.add_argument("-p", "--getpipeline", action="store", nargs=2, required=False, help="Get a pipeline from a worker group.",metavar=("WorkerGroup","Pipeline"))
 group2.add_argument("-u", "--updatepipeline", action="store", nargs=2, required=False, help="Update a pipeline into a worker group.",metavar=("WorkerGroup","Pipeline"))
 
@@ -531,6 +588,24 @@ elif (args.listteams is True):
     print(list_teams(chosen_base_url))
     if (args.verbosity):
         print ("Completed list teams")
+elif (args.listdatasets is True):
+    if (args.verbosity):
+        print ("Listing datasets for provided Workspace.")
+    print(list_datasets(chosen_base_url))
+    if (args.verbosity):
+        print ("Completed list datasets")
+elif (args.listworkers is True):
+    if (args.verbosity):
+        print ("Listing workers/Edge Nodes for provided Workspace.")
+    print(list_workers(chosen_base_url))
+    if (args.verbosity):
+        print ("Completed list workers")
+elif (args.gethostmetadata is not None):
+    if (args.verbosity):
+        print ("Getting host metadata for:",args.gethostmetadata)
+    print(get_host_metadata(chosen_base_url,args.gethostmetadata[0]))
+    if (args.verbosity):
+        print ("Completed get metadata for host")
 elif (args.listnotifications is True):
     if (args.verbosity):
         print ("Listing notifications for provided workspace.")
