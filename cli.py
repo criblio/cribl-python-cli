@@ -222,7 +222,7 @@ def list_destinations(baseURL,group="default"):
     return list_of_destinations
 
 def list_teams(baseURL):
-    """Get's a list of teams back."""
+    """Gets a list of teams back."""
     print ("Attempting to get a list of teams back.")
     
     endpoint_path = "api/v1"
@@ -238,6 +238,39 @@ def list_teams(baseURL):
     for item in json_output["items"]:
         list_of_teams.append(item["id"])
     return list_of_teams
+    
+def list_notifications(baseURL):
+    """Gets a list of notifications back."""
+    print ("Attempting to get a list of notifications back.")
+    
+    endpoint_path = "api/v1"
+    call = "/notifications"
+    
+    try:
+        json_output = cribl_api_call(baseURL,endpoint_path,call,"GET")
+    except HTTPError:
+        print ("HTTP error encountered during main call.")
+        return
+    list_of_notifications = []
+    
+    for item in json_output["items"]:
+        list_of_notifications.append(item["id"])
+    return list_of_notifications
+
+def get_notification(baseURL,notificationID):
+    """Gets a named notification back"""
+    print ("Attempting to get a notification by ID")
+    
+    endpoint_path = "api/v1"
+    call = "/notifications/" + escape(notificationID)
+    
+    try:
+        json_output = cribl_api_call(baseURL,endpoint_path,call,"GET")
+    except HTTPError:
+        print ("HTTP error encountered during main call.")
+        return
+    
+    return (json_output["items"][0])
   
 def get_pipeline(baseURL,group="default",pipeline="main"):
     """Gets a named pipeline back from a specific group"""
@@ -419,6 +452,7 @@ group1.add_argument("-t", "--token",action="store_true", required=False,help="Ge
 group1.add_argument("-r", "--reset",action="store_true", required=False,help="Resets bearer, config and secret file.")
 group1.add_argument("-c", "--clear",action="store_true", required=False,help="Clears bearer token file and secrets value.")
 group1.add_argument("-v", "--verbosity",action="store_true", default=False, required=False,help="Sets verbosity on to aid debugging.")
+group1.add_argument("-w", "--workspace", action="store", nargs="?",default="main", required=False, help="Select workspace.", metavar="Workspace")
 
 group2 = parser.add_argument_group('Main options', "Main progam options to interact with Cribl.Cloud. References are case sensitive.")
 group2.add_argument("-g", "--listgroups", action="store", nargs="?", const="stream", choices=['stream','edge'],required=False,help="List groups for a product (stream/edge).",metavar="Product")
@@ -426,9 +460,10 @@ group2.add_argument("-l", "--listpipelines", action="store",nargs='?',const="def
 group2.add_argument("-s", "--listsources", action="store",nargs='?',const="default", required=False,help="List sources for a workergroup.",metavar="WorkerGroup")
 group2.add_argument("-d", "--listdestinations", action="store",nargs='?',const="default", required=False,help="List destinations for a workergroup.",metavar="WorkerGroup")
 group2.add_argument("--listteams", action="store_true", required=False, help="List teams in an Organization")
+group2.add_argument("--listnotifications", action="store_true", required=False, help="List notifications in a Workspace")
+group2.add_argument("--getnotification", action="store", nargs=1, required=False, help="Get a notification object.",metavar=("NotificationID"))
 group2.add_argument("-p", "--getpipeline", action="store", nargs=2, required=False, help="Get a pipeline from a worker group.",metavar=("WorkerGroup","Pipeline"))
 group2.add_argument("-u", "--updatepipeline", action="store", nargs=2, required=False, help="Update a pipeline into a worker group.",metavar=("WorkerGroup","Pipeline"))
-group2.add_argument("-w", "--workspace", action="store", nargs="?",default="main", required=False, help="Select workspace.", metavar="Workspace")
 
 group3 = parser.add_argument_group('Complex options', "Advanced progam options to interact with Cribl.Cloud. References are case sensitive.")
 group3.add_argument("-m", "--mirror", action="store", nargs=2, required=False, help="Mirror one workspace into another.", metavar=("SourceWorkspace","DestinationWorkspace"))
@@ -452,7 +487,7 @@ if (args.token is True):
         sys.exit()
     write_bearer_token_file(new_bearer_token)
     print ("Bearer token successfully created")
-if (args.reset is True):
+elif (args.reset is True):
     print ("Reseting files (Secret, bearer and config).")
     reset_secret_file()
     print ("Secret file was reset.")
@@ -460,55 +495,67 @@ if (args.reset is True):
     print ("Bearer file was reset.")
     reset_config_file()
     print ("Config file was reset.")
-if (args.clear is True):
+elif (args.clear is True):
     print ("Preparing to clear bearer token and secret value.")
     reset_bearer_file()
     print ("Bearer file was reset.")
     clear_secret_file()
     print ("Secret file was cleared.")
-if (args.listpipelines is not None):
+elif (args.listpipelines is not None):
     if (args.verbosity):
         print ("Listing Pipelines for workgroup:",args.listpipelines)
     print(list_pipelines(chosen_base_url,args.listpipelines))
     if (args.verbosity):
         print ("Completing list pipelines")
-if (args.listgroups is not None):
+elif (args.listgroups is not None):
     if (args.verbosity):
         print ("Listing groups for product:",args.listgroups)
     print(list_groups(chosen_base_url,args.listgroups))
     if (args.verbosity):
         print ("Completing list groups")
-if (args.listsources is not None):
+elif (args.listsources is not None):
     if (args.verbosity):
         print ("Listing sources for group:",args.listsources)
     print(list_sources(chosen_base_url,args.listsources))
     if (args.verbosity):
         print ("Completed list sources")
-if (args.listdestinations is not None):
+elif (args.listdestinations is not None):
     if (args.verbosity):
         print ("Listing destinations for group:",args.listdestinations)
     print(list_destinations(chosen_base_url,args.listdestinations))
     if (args.verbosity):
         print ("Completed list destinations")
-if (args.listteams is True):
+elif (args.listteams is True):
     if (args.verbosity):
         print ("Listing teams for provided Organization.")
     print(list_teams(chosen_base_url))
     if (args.verbosity):
         print ("Completed list teams")
-if (args.getpipeline is not None):
+elif (args.listnotifications is True):
+    if (args.verbosity):
+        print ("Listing notifications for provided workspace.")
+    print(list_notifications(chosen_base_url))
+    if (args.verbosity):
+        print ("Completed list notifications")
+elif (args.getnotification is not None):
+    if (args.verbosity):
+        print ("Getting notification:",args.getnotification[0],"Workspace:",args.workspace)
+    print(get_notification(chosen_base_url,args.getnotification[0]))
+    if (args.verbosity):
+        print ("Completed get notification")
+elif (args.getpipeline is not None):
     if (args.verbosity):
         print ("Getting pipeline in group:",args.getpipeline[0],"Pipeline:",args.getpipeline[1])
     get_pipeline(chosen_base_url,args.getpipeline[0],args.getpipeline[1])
     if (args.verbosity):
         print ("Completed get pipeline")
-if (args.updatepipeline is not None):
+elif (args.updatepipeline is not None):
     if (args.verbosity):
         print ("Updating pipeline in group:",args.updatepipeline[0],"Pipeline:",args.updatepipeline[1])
     update_pipeline(chosen_base_url,args.updatepipeline[0],args.updatepipeline[1])
     if (args.verbosity):
         print ("Completed update pipeline")    
-if (args.mirror is not None):
+elif (args.mirror is not None):
     print ("Noted mirror instruction - Warning this could lead to loss of work.")
     print ("Preparing to mirror workspace:",args.mirror[0],"into:",args.mirror[1])
     if get_user_confirmation():
